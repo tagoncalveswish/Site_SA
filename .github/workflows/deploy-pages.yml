@@ -1,0 +1,46 @@
+# Publica a pasta "Site" no GitHub Pages.
+# Configuração única no GitHub: Settings → Pages → Source: "GitHub Actions".
+# Endereço do site: https://tagoncalveswish.github.io/Site_SA/
+name: Publicar site no GitHub Pages
+
+on:
+  # Corre quando há alterações na pasta Site (ou neste ficheiro) no ramo main.
+  push:
+    branches: [main]
+    paths:
+      - 'Site/**'
+      - '.github/workflows/deploy-pages.yml'
+  # Permite publicar manualmente no separador Actions ("Run workflow").
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Uma publicação de cada vez, sem cancelar a que já estiver a decorrer.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@v4
+
+      - name: Configurar o GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Preparar a pasta Site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: Site
+
+      - name: Publicar
+        id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<!--
+  O site do Self Amor Club está na pasta "Site".
+  Esta página só é usada se o GitHub Pages publicar a raiz do repositório ("Deploy from a branch"):
+  encaminha o visitante para a pasta Site. Com "Source: GitHub Actions" (recomendado), o workflow
+  publica a pasta Site diretamente e esta página não é usada.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Self Amor Club</title>
+  <meta http-equiv="refresh" content="0; url=Site/">
+  <script>
+    location.replace((location.protocol === 'file:' ? 'Site/index.html' : 'Site/') + location.search + location.hash);
+  </script>
+</head>
+<body>
+  <p><a href="Site/index.html">Self Amor Club →</a></p>
+</body>
+</html>

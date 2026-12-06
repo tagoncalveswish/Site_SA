@@ -142,24 +142,37 @@
       esc((e.interests || []).join(' ')) + '">' + esc(t('events.interested')) + '</button>';
   }
 
-  function cardHTML(e) {
+  // Date, place and price rows. An event with no date and no place shows only its "Coming soon" badge.
+  function metaRows(e) {
+    const place = pick(e.location);
     const price = pick(e.price);
+    const rows = [];
+    if (e._date) rows.push(metaRow('calendar', t('events.date'), dateLabel(e)));
+    if (place || e._date) rows.push(metaRow('pin', t('events.place'), place || t('events.tba')));
+    if (price) rows.push(metaRow('tag', t('events.price'), price));
+    return rows.length ? '<dl class="event-meta">' + rows.join('') + '</dl>' : '';
+  }
+
+  // Photos are decorative here: the title right below says what the event is.
+  const photoHTML = (src) =>
+    '<img class="event-photo" src="' + esc(src) + '" width="704" height="528" alt="" loading="lazy" decoding="async">';
+
+  function cardHTML(e) {
     const badge = e._date ? fmt(e._date, { day: 'numeric', month: 'short' }) : t('events.comingSoon');
+    const media = e.image
+      ? '<div class="event-media">' + photoHTML(e.image)
+      : '<div class="event-media event-media--icon"><svg class="event-icon" aria-hidden="true"><use href="#i-' + esc(e.icon || 'canvas') + '"></use></svg>';
     return (
       '<article class="event-card event-card--' + esc(e.pillar) + '" data-pillar="' + esc(e.pillar) + '">' +
-        '<div class="event-art">' +
+        media +
           '<span class="event-badge' + (e._date ? ' event-badge--date' : '') + '">' + esc(badge) + '</span>' +
-          '<svg class="event-icon" aria-hidden="true"><use href="#i-' + esc(e.icon || 'canvas') + '"></use></svg>' +
         '</div>' +
         '<div class="event-body">' +
-          '<p class="event-pillar">' + esc(PILLAR_NAMES[e.pillar] || '') + '</p>' +
+          '<p class="event-pillar"><span class="dot dot--' + esc(e.pillar) + '" aria-hidden="true"></span>' +
+            esc(PILLAR_NAMES[e.pillar] || '') + '</p>' +
           '<h3 class="event-title">' + esc(pick(e.title)) + '</h3>' +
           '<p class="event-desc">' + esc(pick(e.description)) + '</p>' +
-          '<dl class="event-meta">' +
-            metaRow('calendar', t('events.date'), dateLabel(e)) +
-            metaRow('pin', t('events.place'), pick(e.location) || t('events.tba')) +
-            (price ? metaRow('tag', t('events.price'), price) : '') +
-          '</dl>' +
+          metaRows(e) +
           actionButton(e, { link: 'btn-primary btn-small', interest: 'btn-outline btn-small' }) +
         '</div>' +
       '</article>'
@@ -187,6 +200,13 @@
     });
   }
 
+  const calendarHTML = (top, big, bottom) =>
+    '<div class="spot-cal" aria-hidden="true">' +
+      '<span class="cal-top">' + esc(top) + '</span>' +
+      '<span class="cal-big">' + esc(big) + '</span>' +
+      '<span class="cal-bottom">' + esc(bottom) + '</span>' +
+    '</div>';
+
   // Highlights the next dated event; until there is one, invites people to vote in the form.
   function renderSpotlight() {
     const box = $('#spotlight');
@@ -194,19 +214,16 @@
     const next = upcomingEvents().find((e) => e._date);
 
     if (!next) {
+      box.classList.remove('spotlight--event');
       box.innerHTML =
         '<div class="spot-copy">' +
           '<p class="kicker">' + esc(t('spot.kicker')) + '</p>' +
           '<h3 class="spot-title">' + esc(t('spot.tbaTitle')) + '</h3>' +
           '<p class="spot-text">' + esc(t('spot.tbaText')) + '</p>' +
-          '<div class="spot-actions"><a class="btn btn-cream" href="#join">' + esc(t('spot.tbaCta')) +
+          '<div class="spot-actions"><a class="btn btn-primary" href="#join">' + esc(t('spot.tbaCta')) +
             '<svg class="i" aria-hidden="true"><use href="#i-heart"></use></svg></a></div>' +
         '</div>' +
-        '<div class="spot-cal" aria-hidden="true">' +
-          '<span class="cal-top">' + esc(t('spot.calTop')) + '</span>' +
-          '<span class="cal-big">?</span>' +
-          '<span class="cal-bottom">' + esc(t('spot.calTba')) + '</span>' +
-        '</div>';
+        calendarHTML(t('spot.calTop'), '?', t('spot.calTba'));
       return;
     }
 
@@ -217,7 +234,9 @@
     const metaItem = (icon, text) =>
       '<li><svg class="i" aria-hidden="true"><use href="#i-' + icon + '"></use></svg>' + esc(text) + '</li>';
 
+    box.classList.toggle('spotlight--event', Boolean(next.image));
     box.innerHTML =
+      (next.image ? '<div class="spot-photo">' + photoHTML(next.image) + '</div>' : '') +
       '<div class="spot-copy">' +
         '<p class="kicker">' + esc(t('spot.kicker')) + '</p>' +
         '<span class="spot-when">' + esc(when) + '</span>' +
@@ -228,13 +247,9 @@
           (place ? metaItem('pin', place) : '') +
           (price ? metaItem('tag', price) : '') +
         '</ul>' +
-        '<div class="spot-actions">' + actionButton(next, { link: 'btn-cream', interest: 'btn-cream' }) + '</div>' +
+        '<div class="spot-actions">' + actionButton(next, { link: 'btn-primary', interest: 'btn-primary' }) + '</div>' +
       '</div>' +
-      '<div class="spot-cal" aria-hidden="true">' +
-        '<span class="cal-top">' + esc(fmt(next._date, { month: 'long' })) + '</span>' +
-        '<span class="cal-big">' + next._date.getDate() + '</span>' +
-        '<span class="cal-bottom">' + esc(fmt(next._date, { weekday: 'long' })) + '</span>' +
-      '</div>';
+      calendarHTML(fmt(next._date, { month: 'long' }), String(next._date.getDate()), fmt(next._date, { weekday: 'long' }));
   }
 
   // "I'm interested": tick the matching interests in the form and take the visitor there.
